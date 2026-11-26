@@ -153,6 +153,13 @@ if (_settings get "playersOnly") then {
             if (_key == 1) then {
                 // Exit spectator mode
                 [false] call ace_spectator_fnc_setSpectator;
+                // Belt-and-suspenders: ACRE hooks the ACE spectator display so
+                // it normally toggles itself, but if the display teardown misses
+                // the hook (respawn/DC/error) ACRE_IS_SPECTATOR stays true and
+                // the player can hear everyone but not transmit. Force it off.
+                if (!isNil "acre_api_fnc_setSpectator") then {
+                    [false] call acre_api_fnc_setSpectator;
+                };
                 true  // Consume the key event
             } else {
                 false  // Don't consume other keys

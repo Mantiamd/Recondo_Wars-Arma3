@@ -24,6 +24,13 @@ if (isNil "_data") exitWith {
     false
 };
 
+if (!isNil "RECONDO_PERSISTENCE_RESET_LOCK") exitWith {
+    if (!isNil "RECONDO_PERSISTENCE_SETTINGS" && {RECONDO_PERSISTENCE_SETTINGS get "enableDebug"}) then {
+        diag_log format ["[RECONDO_PERSISTENCE] setSaveData: Skipped '%1' - reset pending restart", _dataType];
+    };
+    false
+};
+
 // Get the save tag
 private _tag = [_dataType] call Recondo_fnc_getSaveTag;
 

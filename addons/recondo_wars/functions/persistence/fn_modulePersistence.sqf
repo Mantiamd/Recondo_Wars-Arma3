@@ -30,6 +30,11 @@ if (!isNil "RECONDO_PERSISTENCE_INITIALIZED") exitWith {
 
 RECONDO_PERSISTENCE_INITIALIZED = true;
 
+// Snapshot of mission-placed markers, taken before loadMission restores saved
+// markers and before priority 1+ modules create or delete any. saveMarkers
+// excludes these so only player-drawn and runtime-created markers are saved.
+RECONDO_PERSISTENCE_EDEN_MARKERS = createHashMapFromArray (allMapMarkers apply { [_x, true] });
+
 // Get all module attributes and store in hashmap
 private _settings = createHashMap;
 
@@ -77,6 +82,31 @@ if (_debug) then {
 if (_settings get "savePlayerStats") then {
     [] call Recondo_fnc_trackPlayerStats;
 };
+
+// ========================================
+// SESSION LOG
+// ========================================
+// One entry per server session so external tools can tell sessions apart.
+// "end" is the last save time: a shutdown or crash has no reliable event.
+
+RECONDO_PERSISTENCE_SESSIONS = ["SESSIONS", []] call Recondo_fnc_getSaveData;
+if !(RECONDO_PERSISTENCE_SESSIONS isEqualType []) then { RECONDO_PERSISTENCE_SESSIONS = [] };
+
+RECONDO_PERSISTENCE_CURRENT_SESSION = createHashMapFromArray [
+    ["start", systemTimeUTC],
+    ["end", systemTimeUTC],
+    ["players", createHashMap]
+];
+RECONDO_PERSISTENCE_SESSIONS pushBack RECONDO_PERSISTENCE_CURRENT_SESSION;
+["SESSIONS", RECONDO_PERSISTENCE_SESSIONS] call Recondo_fnc_setSaveData;
+call Recondo_fnc_queueSave;
+
+addMissionEventHandler ["PlayerConnected", {
+    params ["_id", "_uid", "_name"];
+    if (_uid == "" || _name == "__SERVER__" || isNil "RECONDO_PERSISTENCE_CURRENT_SESSION") exitWith {};
+    (RECONDO_PERSISTENCE_CURRENT_SESSION get "players") set [_uid, _name];
+    call Recondo_fnc_queueSave;
+}];
 
 // Load existing save data if enabled
 if (_settings get "loadOnStart") then {

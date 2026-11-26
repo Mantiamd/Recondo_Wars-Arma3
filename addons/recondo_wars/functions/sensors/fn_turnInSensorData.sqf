@@ -85,7 +85,11 @@ missionNamespace setVariable ["RECONDO_INTEL_LOG", _intelLog];
 RECONDO_INTEL_LOG_LATEST = _logEntry;
 publicVariable "RECONDO_INTEL_LOG_LATEST";
 
-["SENSOR_LOG"] call Recondo_fnc_setSaveData;
+private _enablePersistence = if (isNil "RECONDO_INTEL_SETTINGS") then { false } else { RECONDO_INTEL_SETTINGS getOrDefault ["enablePersistence", true] };
+if (_enablePersistence) then {
+    ["INTEL_LOG", _intelLog] call Recondo_fnc_setSaveData;
+    call Recondo_fnc_queueSave;
+};
 
 private _cardTitle = "SENSOR DATA RECEIVED";
 private _cardBody = format ["ID_%1 (%2 sensor) - %3 log entries<br/>Grid: %4<br/><br/>Data added to Intel Board.", 

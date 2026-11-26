@@ -154,7 +154,14 @@ private _sentrySide = switch (_sentrySideNum) do {
 // GENERATE UNIQUE INSTANCE ID
 // ========================================
 
-private _instanceId = format ["objphoto_%1_%2", _objectiveName, count RECONDO_PHOTO_INSTANCES];
+// Must not depend on load order: intel target IDs saved across sessions are built from it
+private _instanceId = format ["objphoto_%1_%2", _markerPrefix, _objectiveName];
+private _baseInstanceId = _instanceId;
+private _idSuffix = 2;
+while { (RECONDO_PHOTO_INSTANCES findIf { (_x get "instanceId") == _instanceId }) != -1 } do {
+    _instanceId = format ["%1_%2", _baseInstanceId, _idSuffix];
+    _idSuffix = _idSuffix + 1;
+};
 
 // ========================================
 // STORE SETTINGS
@@ -255,6 +262,8 @@ if (count _savedActiveMarkers > 0) then {
         diag_log format ["[RECONDO_PHOTO] Generated %1 new markers for '%2'", count _selectedMarkers, _objectiveName];
     };
 };
+
+["objphoto", _objectiveName, _instanceId, _selectedMarkers] call Recondo_fnc_migrateIntelTargetIds;
 
 // ========================================
 // CHECK SYNC TO INTEL MODULE

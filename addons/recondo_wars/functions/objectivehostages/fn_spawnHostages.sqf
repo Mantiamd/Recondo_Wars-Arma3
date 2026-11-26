@@ -171,6 +171,14 @@ private _posIndex = 0;
                     _loadout = _loadout select 0;
                 };
                 
+                // Strip baked ACRE radio IDs so an Arsenal-exported template
+                // with a radio never hands the same live ID to multiple NPCs
+                // (duplicate IDs cause silent TX-death; see
+                // fn_applyPersistedLoadout header).
+                if (!isNil "acre_api_fnc_filterUnitLoadout") then {
+                    _loadout = [+_loadout] call acre_api_fnc_filterUnitLoadout;
+                };
+                
                 if (!isNull _unit && alive _unit) then {
                     _unit setUnitLoadout _loadout;
                     

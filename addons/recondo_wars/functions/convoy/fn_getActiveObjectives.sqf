@@ -34,11 +34,14 @@ if (!_hasSyncedObjectives) exitWith {
     []
 };
 
-// Get synced instance IDs
-private _syncedHVTInstances = _settings get "syncedHVTInstances";
-private _syncedHostageInstances = _settings get "syncedHostageInstances";
-private _syncedDestroyInstances = _settings get "syncedDestroyInstances";
-private _syncedHubInstances = _settings get "syncedHubInstances";
+// Objective modules set "instanceId" on their logic during init
+private _fnc_instanceIds = {
+    (_this apply { _x getVariable ["instanceId", ""] }) select { _x != "" }
+};
+private _syncedHVTInstances = (_settings get "syncedHVTModules") call _fnc_instanceIds;
+private _syncedHostageInstances = (_settings get "syncedHostageModules") call _fnc_instanceIds;
+private _syncedDestroyInstances = (_settings get "syncedDestroyModules") call _fnc_instanceIds;
+private _syncedHubInstances = (_settings get "syncedHubModules") call _fnc_instanceIds;
 
 // ========================================
 // HVT LOCATIONS (including decoys)
@@ -115,10 +118,6 @@ if (count _syncedHostageInstances > 0 && !isNil "RECONDO_HOSTAGE_LOCATIONS") the
 if (count _syncedDestroyInstances > 0 && !isNil "RECONDO_OBJDESTROY_ACTIVE") then {
     private _destroyedMarkers = if (isNil "RECONDO_OBJDESTROY_DESTROYED") then { [] } else { RECONDO_OBJDESTROY_DESTROYED };
     
-    // Also check persistence data for destroyed markers
-    private _persData = missionProfileNamespace getVariable ["RECONDO_PERS_DATA", createHashMap];
-    private _savedDestroyedMarkers = _persData getOrDefault ["destroyedMarkers", []];
-    
     {
         _x params ["_objInstanceId", "_markerId", "_compositionName", "_status"];
         
@@ -126,12 +125,10 @@ if (count _syncedDestroyInstances > 0 && !isNil "RECONDO_OBJDESTROY_ACTIVE") the
         if (_objInstanceId in _syncedDestroyInstances) then {
             // Skip destroyed objectives
             if !(_markerId in _destroyedMarkers) then {
-                if !(_markerId in _savedDestroyedMarkers) then {
-                    private _pos = getMarkerPos _markerId;
-                    
-                    if !(_pos isEqualTo [0, 0, 0]) then {
-                        _objectives pushBack [_markerId, _pos, "Destroy"];
-                    };
+                private _pos = getMarkerPos _markerId;
+                
+                if !(_pos isEqualTo [0, 0, 0]) then {
+                    _objectives pushBack [_markerId, _pos, "Destroy"];
                 };
             };
         };
@@ -144,10 +141,6 @@ if (count _syncedDestroyInstances > 0 && !isNil "RECONDO_OBJDESTROY_ACTIVE") the
 if (count _syncedHubInstances > 0 && !isNil "RECONDO_HUBSUBS_ACTIVE") then {
     private _destroyedHubs = if (isNil "RECONDO_HUBSUBS_DESTROYED") then { [] } else { RECONDO_HUBSUBS_DESTROYED };
     
-    // Also check persistence data
-    private _persData = missionProfileNamespace getVariable ["RECONDO_PERS_DATA", createHashMap];
-    private _savedDestroyedHubs = _persData getOrDefault ["destroyedHubs", []];
-    
     {
         _x params ["_hubInstanceId", "_markerId", "_compositionName", "_subSiteMarkers", "_status"];
         
@@ -155,12 +148,10 @@ if (count _syncedHubInstances > 0 && !isNil "RECONDO_HUBSUBS_ACTIVE") then {
         if (_hubInstanceId in _syncedHubInstances) then {
             // Skip destroyed hubs
             if !(_markerId in _destroyedHubs) then {
-                if !(_markerId in _savedDestroyedHubs) then {
-                    private _pos = getMarkerPos _markerId;
-                    
-                    if !(_pos isEqualTo [0, 0, 0]) then {
-                        _objectives pushBack [_markerId, _pos, "Hub"];
-                    };
+                private _pos = getMarkerPos _markerId;
+                
+                if !(_pos isEqualTo [0, 0, 0]) then {
+                    _objectives pushBack [_markerId, _pos, "Hub"];
                 };
             };
         };

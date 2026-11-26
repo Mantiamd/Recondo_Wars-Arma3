@@ -213,6 +213,11 @@ if (count _savedActive > 0 && _enablePersistence) then {
     };
 };
 
+// RECONDO_POO_ACTIVE omits sites destroyed in earlier sessions, so the
+// full selection is kept here for the TOC export
+_settings set ["selectedMarkers", _selectedMarkers];
+_settings set ["targetAssignments", _targetAssignments];
+
 // ========================================
 // HIDE ALL POO MARKERS ON MAP
 // ========================================

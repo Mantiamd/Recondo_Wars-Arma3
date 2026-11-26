@@ -4,8 +4,8 @@
 
     Description:
         Signals, then moves the ambushers from prone/hold-fire to
-        crouch/open-fire and reveals nearby BLUFOR players so the volley
-        starts immediately instead of waiting on AI spotting.
+        crouch/open-fire and reveals nearby ambushee-side players so the
+        volley starts immediately instead of waiting on AI spotting.
 
         The signal depends on time of day (sunOrMoon):
         - Day:   a random whistle (same sound pool as Reinforcement Waves)
@@ -61,6 +61,7 @@ if (_group getVariable ["RECONDO_NEARAMBUSH_sprung", false]) exitWith {};
 _group setVariable ["RECONDO_NEARAMBUSH_sprung", true];
 
 private _settings = RECONDO_NEARAMBUSH_SETTINGS;
+private _ambusheeSide = _settings get "ambusheeSide";
 private _debugLogging = _settings get "debugLogging";
 private _markerName = _group getVariable ["RECONDO_NEARAMBUSH_marker", ""];
 private _center = _group getVariable ["RECONDO_NEARAMBUSH_center", getPos (leader _group)];
@@ -76,8 +77,8 @@ if (_settings get "debugMarkers") then {
     ("RECONDO_NEARAMBUSH_LINE_" + _markerName) setMarkerColor "ColorRed";
 };
 
-[_group, _aliveUnits, _center, _immediate, _markerName, _debugLogging] spawn {
-    params ["_group", "_aliveUnits", "_center", "_immediate", "_markerName", "_debugLogging"];
+[_group, _aliveUnits, _center, _immediate, _markerName, _debugLogging, _ambusheeSide] spawn {
+    params ["_group", "_aliveUnits", "_center", "_immediate", "_markerName", "_debugLogging", "_ambusheeSide"];
 
     // ========================================
     // SIGNAL: DAY WHISTLE / NIGHT FLARE
@@ -102,7 +103,7 @@ if (_settings get "debugMarkers") then {
         // mine and launches the flare; server-side createMine/setDamage are
         // global effects, so all clients see it
         private _tripFlareClass = RECONDO_NEARAMBUSH_SETTINGS get "tripFlareClassname";
-        private _players = allPlayers select { alive _x && {side _x == west} };
+        private _players = allPlayers select { alive _x && {side _x == _ambusheeSide} };
         private _flarePos = _center;
         if (_players isNotEqualTo []) then {
             _players = [_players, [], { _x distance2D _center }, "ASCEND"] call BIS_fnc_sortBy;
@@ -137,7 +138,7 @@ if (_settings get "debugMarkers") then {
     // and the whole point of an ambush is the instant volley
     {
         _group reveal [_x, 4];
-    } forEach (allPlayers select { alive _x && {side _x == west} && {_x distance2D _center < 300} });
+    } forEach (allPlayers select { alive _x && {side _x == _ambusheeSide} && {_x distance2D _center < 300} });
 
     // ========================================
     // OVERHEAD SUPPRESSIVE FIRE
@@ -150,8 +151,8 @@ if (_settings get "debugMarkers") then {
     // own thread so it doesn't hold up the 60-second line release below.
     private _autoRifle = _group getVariable ["RECONDO_NEARAMBUSH_autoRifle", objNull];
     if (!isNull _autoRifle && {alive _autoRifle}) then {
-        [_autoRifle, _center, _markerName, _debugLogging] spawn {
-            params ["_shooter", "_center", "_markerName", "_debugLogging"];
+        [_autoRifle, _center, _markerName, _debugLogging, _ambusheeSide] spawn {
+            params ["_shooter", "_center", "_markerName", "_debugLogging", "_ambusheeSide"];
 
             private _settings = RECONDO_NEARAMBUSH_SETTINGS;
             private _height = _settings get "suppressHeight";
@@ -159,7 +160,7 @@ if (_settings get "debugMarkers") then {
 
             // Aim above the leader of the nearest player's group; if that
             // leader is somehow gone, the nearest player himself
-            private _players = allPlayers select { alive _x && {side _x == west} && {_x distance2D _center < 300} };
+            private _players = allPlayers select { alive _x && {side _x == _ambusheeSide} && {_x distance2D _center < 300} };
             if (_players isEqualTo []) exitWith {};
             _players = [_players, [], { _x distance2D _center }, "ASCEND"] call BIS_fnc_sortBy;
             private _anchor = leader group (_players select 0);

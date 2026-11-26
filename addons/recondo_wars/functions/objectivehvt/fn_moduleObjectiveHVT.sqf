@@ -315,7 +315,14 @@ private _hvtSideEnum = switch (toUpper _hvtSide) do {
 // GENERATE INSTANCE ID
 // ========================================
 
-private _instanceId = format ["hvt_%1_%2", _objectiveName, count RECONDO_HVT_INSTANCES];
+// Must not depend on load order: intel target IDs saved across sessions are built from it
+private _instanceId = format ["hvt_%1_%2", _markerPrefix, _objectiveName];
+private _baseInstanceId = _instanceId;
+private _idSuffix = 2;
+while { (RECONDO_HVT_INSTANCES findIf { (_x get "instanceId") == _instanceId }) != -1 } do {
+    _instanceId = format ["%1_%2", _baseInstanceId, _idSuffix];
+    _idSuffix = _idSuffix + 1;
+};
 
 // ========================================
 // STORE SETTINGS
@@ -390,6 +397,9 @@ private _settings = createHashMapFromArray [
 RECONDO_HVT_INSTANCES pushBack _settings;
 publicVariable "RECONDO_HVT_INSTANCES";
 
+// Read by synced Convoy System modules for objective routing
+_logic setVariable ["instanceId", _instanceId];
+
 // ========================================
 // CHECK FOR INTEL MODULE SYNC
 // ========================================
@@ -461,6 +471,9 @@ if (!isNil "_savedHVTMarker" && {_savedHVTMarker isEqualType "" && {_savedHVTMar
     [_persistenceKey + "_CAPTURED", false] call Recondo_fnc_setSaveData;
 };
 
+// Kept in settings so the TOC export can report each site's composition
+_settings set ["compositionMap", _compositionMap];
+
 // Check if already captured
 private _isCaptured = if (_savedCaptured isEqualTo true) then { true } else { false };
 
@@ -476,6 +489,8 @@ if (_isCaptured) then {
 // Store location data
 RECONDO_HVT_LOCATIONS set [_instanceId, [_hvtMarker, _decoyMarkers]];
 publicVariable "RECONDO_HVT_LOCATIONS";
+
+["hvt", _objectiveName, _instanceId, [_hvtMarker]] call Recondo_fnc_migrateIntelTargetIds;
 
 // ========================================
 // REGISTER WITH INTEL SYSTEM

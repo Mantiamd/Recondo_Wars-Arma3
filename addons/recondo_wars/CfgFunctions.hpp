@@ -165,6 +165,8 @@ class CfgFunctions {
             class trackPlayerStats {};
             class deleteSave {};
             class queueSave {};
+            class buildTOCExport {};
+            class deleteCampaignKeys {};
         };
         
         // Static Defense Randomized Module Functions
@@ -251,6 +253,9 @@ class CfgFunctions {
             class spawnRadioEnemy {};
             class isGroupExempt {};
             class isInSafeZone {};
+            class scanDuplicateRadioIds {};
+            class reportRadioIds {};
+            class ingestRadioIds {};
         };
         
         // Survival Radio Module Functions
@@ -323,6 +328,7 @@ class CfgFunctions {
             class revealIntel {};
             class isIntelRevealed {};
             class completeIntelTarget {};
+            class migrateIntelTargetIds {};
             class getRevealedTargets {};
             class addIntelTurnIn {};
             class addIntelTurnInClient {};

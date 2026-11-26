@@ -19185,15 +19185,45 @@ class CfgVehicles {
         curatorCanAttach = 0;
 
         class ModuleDescription: ModuleDescription {
-            description = "OPFOR AI ambushes against BLUFOR players on foot. Place invisible (empty) map markers with the configured prefix as candidate ambush sites; a percentage of them is randomly active each mission. When a BLUFOR player on foot enters the trigger radius of an active site, an OPFOR group spawns at the REQUIRED staging marker (place it in an unused map corner), goes prone out of sight, then teleports into a hold-fire line - either across the players' path 50m ahead, or parallel to it 35m off to one side - and springs (crouch + open fire) when the players walk into the kill zone or make early contact. The spring is signaled: by day a whistle 1 second before the volley, by night a red flare over the nearest BLUFOR player 3 seconds before (early contact skips the delay). Sprung sites are spent; if the players leave first, the ambush despawns and the site re-arms. Place once per mission.";
+            description = "AI ambushes against on-foot players from a configurable side. Place invisible (empty) map markers with the configured prefix as candidate ambush sites; a percentage of them is randomly active each mission. When an ambushee-side player on foot enters the trigger radius of an active site, an ambusher-side group spawns at the REQUIRED staging marker (place it in an unused map corner), goes prone out of sight, then teleports into a hold-fire line - either across the players' path 50m ahead, or parallel to it 35m off to one side - and springs (crouch + open fire) when the players walk into the kill zone or make early contact. The spring is signaled: by day a whistle 1 second before the volley, by night a trip flare at the ambushed group's leader 3 seconds before (early contact skips the delay). Sprung sites are spent; if the players leave first, the ambush despawns and the site re-arms. Defaults to OPFOR ambushing BLUFOR. Place once per mission.";
             sync[] = {};
         };
 
         class Attributes: AttributesBase {
 
             // GENERAL SETTINGS
+            class AmbusherSide {
+                displayName = "Ambusher Side";
+                tooltip = "The side that spawns the ambush group. Default: OPFOR (East).";
+                control = "Combo";
+                property = "Recondo_NEARAMBUSH_AmbusherSide";
+                expression = "_this setVariable ['ambusherside', _value, true];";
+                typeName = "NUMBER";
+                defaultValue = "0";
+                category = "Recondo_NEARAMBUSH_General";
+                class Values {
+                    class East { name = "OPFOR (East)"; value = 0; };
+                    class West { name = "BLUFOR (West)"; value = 1; };
+                    class Guer { name = "Independent"; value = 2; };
+                };
+            };
+            class AmbusheeSide {
+                displayName = "Ambushee Side";
+                tooltip = "The side whose players (on foot) trigger and are targeted by ambushes. Default: BLUFOR (West).";
+                control = "Combo";
+                property = "Recondo_NEARAMBUSH_AmbusheeSide";
+                expression = "_this setVariable ['ambusheeside', _value, true];";
+                typeName = "NUMBER";
+                defaultValue = "1";
+                category = "Recondo_NEARAMBUSH_General";
+                class Values {
+                    class East { name = "OPFOR (East)"; value = 0; };
+                    class West { name = "BLUFOR (West)"; value = 1; };
+                    class Guer { name = "Independent"; value = 2; };
+                };
+            };
             class UnitClassnames {
-                displayName = "OPFOR Unit Classnames";
+                displayName = "Ambusher Unit Classnames";
                 tooltip = "REQUIRED. Comma-separated unit classnames the ambush groups are built from (e.g. vn_o_men_nva_65_01,vn_o_men_nva_65_02). Each ambusher is a random pick from this list.";
                 control = "EditMulti3";
                 property = "Recondo_NEARAMBUSH_UnitClassnames";

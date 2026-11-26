@@ -1,11 +1,11 @@
 /*
     Recondo_fnc_spawnNearAmbush
-    Spawns an OPFOR ambush line against a BLUFOR player group
+    Spawns an ambusher-side line against an on-foot ambushee-side player
 
     Description:
-        Called by the module watch loop when a BLUFOR player on foot enters
-        an armed ambush site. Picks one of two spawn geometries at random,
-        based on the triggering player's direction of travel:
+        Called by the module watch loop when an ambushee-side player on
+        foot enters an armed ambush site. Picks one of two spawn geometries
+        at random, based on the triggering player's direction of travel:
 
         FRONT    - Line across the path, 50m ahead of the player, facing
                    back down the path. Springs when a player closes to 25m.
@@ -25,11 +25,11 @@
 
         The line holds fire (combat mode GREEN) with PATH disabled so
         nobody wanders out of position. Early contact - an ambusher taking
-        a hit, or gunfire from a non-OPFOR shooter landing near the line -
-        springs the ambush immediately, as does any player closing to 15m
-        of an ambusher. Contact handlers and the spring monitor only arm
-        after the teleport, so nothing can spring while the squad is still
-        staged.
+        a hit, or gunfire from a non-ambusher-side shooter landing near
+        the line - springs the ambush immediately, as does any player
+        closing to 15m of an ambusher. Contact handlers and the spring
+        monitor only arm after the teleport, so nothing can spring while
+        the squad is still staged.
 
         If the players leave the area before the ambush springs, the group
         is deleted and the site re-armed. Sprung or wiped sites are spent.
@@ -40,7 +40,7 @@
     Parameters:
         0: STRING - Ambush site marker name
         1: ARRAY  - Ambush site marker position
-        2: OBJECT - Triggering BLUFOR player
+        2: OBJECT - Triggering ambushee-side player
 
     Returns:
         Nothing
@@ -53,6 +53,8 @@ params [["_markerName", "", [""]], ["_markerPos", [0,0,0], [[]]], ["_targetPlaye
 if (isNull _targetPlayer) exitWith {};
 
 private _settings = RECONDO_NEARAMBUSH_SETTINGS;
+private _ambusherSide = _settings get "ambusherSide";
+private _ambusheeSide = _settings get "ambusheeSide";
 private _unitClassnames = _settings get "unitClassnames";
 private _autoRifleClassnames = _settings get "autoRifleClassnames";
 private _minGroupSize = _settings get "minGroupSize";
@@ -97,7 +99,12 @@ if (_mode == "FRONT") then {
 
 private _stagingPos = _settings get "stagingPos";
 private _groupSize = _minGroupSize + floor random (_maxGroupSize - _minGroupSize + 1);
-private _group = createGroup [east, true];
+private _group = createGroup [_ambusherSide, true];
+
+// Stash the ambusher side on the group so the FiredNear event handler (a
+// scripted closure fired long after this scope is gone) can read it back
+// without depending on outer locals
+_group setVariable ["RECONDO_NEARAMBUSH_ambusherSide", _ambusherSide];
 
 // LAMBS Danger takes over groups in COMBAT behaviour and issues its own
 // stance/movement orders, standing the ambushers up. Keep it off the group
@@ -177,6 +184,7 @@ if (_debugLogging) then {
     params ["_group", "_markerName", "_markerPos", "_placements", "_faceDir"];
 
     private _settings = RECONDO_NEARAMBUSH_SETTINGS;
+    private _ambusheeSide = _settings get "ambusheeSide";
     private _springDistance = _settings get "springDistance";
     private _proximitySpring = _settings get "proximitySpring";
     private _rearmRadius = _settings get "rearmRadius";
@@ -203,10 +211,12 @@ if (_debugLogging) then {
             [group _unit, true] call Recondo_fnc_springNearAmbush;
         }];
 
-        // Early contact: non-OPFOR gunfire landing near the line springs it
+        // Early contact: gunfire from any non-ambusher-side shooter landing
+        // near the line springs it (own-side stray fire doesn't count)
         _unit addEventHandler ["FiredNear", {
             params ["_unit", "_firer"];
-            if (side _firer != east) then {
+            private _ambusherSide = (group _unit) getVariable ["RECONDO_NEARAMBUSH_ambusherSide", east];
+            if (side _firer != _ambusherSide) then {
                 [group _unit, true] call Recondo_fnc_springNearAmbush;
             };
         }];
@@ -235,17 +245,17 @@ if (_debugLogging) then {
             deleteGroup _group;
         };
 
-        private _bluforPlayers = allPlayers select { alive _x && {side _x == west} };
+        private _ambusheePlayers = allPlayers select { alive _x && {side _x == _ambusheeSide} };
 
         private _spring = false;
 
         // FRONT: player closes on the line
         if (_mode == "FRONT") then {
-            _spring = _bluforPlayers findIf { _x distance2D _center < _springDistance } > -1;
+            _spring = _ambusheePlayers findIf { _x distance2D _center < _springDistance } > -1;
         } else {
             // PARALLEL: player walks abreast of the line center (crosses the
             // perpendicular through it, measured along the travel direction)
-            _spring = _bluforPlayers findIf {
+            _spring = _ambusheePlayers findIf {
                 private _rel = (getPos _x) vectorDiff _center;
                 private _along = ((_rel select 0) * (_dirVec select 0)) + ((_rel select 1) * (_dirVec select 1));
                 (_x distance2D _center < 60) && {_along >= 0}
@@ -254,7 +264,7 @@ if (_debugLogging) then {
 
         // Failsafe both modes: player walks into an ambusher
         if (!_spring) then {
-            _spring = _bluforPlayers findIf {
+            _spring = _ambusheePlayers findIf {
                 private _player = _x;
                 _aliveUnits findIf { _x distance2D _player < _proximitySpring } > -1
             } > -1;
@@ -265,7 +275,7 @@ if (_debugLogging) then {
         };
 
         // Players left before the ambush sprang - despawn and re-arm the site
-        if (time - _spawnTime > 60 && {_bluforPlayers findIf { _x distance2D _markerPos < _rearmRadius } == -1}) exitWith {
+        if (time - _spawnTime > 60 && {_ambusheePlayers findIf { _x distance2D _markerPos < _rearmRadius } == -1}) exitWith {
             { deleteVehicle _x } forEach units _group;
             deleteGroup _group;
 

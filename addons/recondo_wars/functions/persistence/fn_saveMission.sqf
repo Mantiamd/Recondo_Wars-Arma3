@@ -32,6 +32,14 @@ if (isNil "RECONDO_PERSISTENCE_SETTINGS") exitWith {
     false
 };
 
+if (!isNil "RECONDO_PERSISTENCE_RESET_LOCK") exitWith {
+    diag_log "[RECONDO_PERSISTENCE] saveMission: Skipped - reset pending restart.";
+    if (_notify) then {
+        "Persistence was reset. Restart the mission to begin the new campaign." remoteExec ["systemChat", 0, false];
+    };
+    false
+};
+
 // Prevent concurrent saves
 if (!isNil "RECONDO_PERSISTENCE_SAVING" && {RECONDO_PERSISTENCE_SAVING}) exitWith {
     diag_log "[RECONDO_PERSISTENCE] saveMission: Save already in progress.";
@@ -87,6 +95,8 @@ if (count RECONDO_VEHICLE_PERSISTENCE_UNITS > 0) then {
 if (count RECONDO_INVENTORY_PERSISTENCE_CONTAINERS > 0) then {
     [] call Recondo_fnc_saveInventories;
 };
+
+[] call Recondo_fnc_buildTOCExport;
 
 // Commit to disk
 saveMissionProfileNamespace;

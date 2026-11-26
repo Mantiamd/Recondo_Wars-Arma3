@@ -191,7 +191,14 @@ private _hubAISideEnum = switch (toUpper _hubAISide) do {
 // GENERATE INSTANCE ID
 // ========================================
 
-private _instanceId = format ["hubsubs_%1_%2", _objectiveName, count RECONDO_HUBSUBS_INSTANCES];
+// Must not depend on load order: intel target IDs saved across sessions are built from it
+private _instanceId = format ["hubsubs_%1_%2", _markerPrefix, _objectiveName];
+private _baseInstanceId = _instanceId;
+private _idSuffix = 2;
+while { (RECONDO_HUBSUBS_INSTANCES findIf { (_x get "instanceId") == _instanceId }) != -1 } do {
+    _instanceId = format ["%1_%2", _baseInstanceId, _idSuffix];
+    _idSuffix = _idSuffix + 1;
+};
 
 // ========================================
 // STORE SETTINGS
@@ -251,6 +258,9 @@ private _settings = createHashMapFromArray [
 
 RECONDO_HUBSUBS_INSTANCES pushBack _settings;
 publicVariable "RECONDO_HUBSUBS_INSTANCES";
+
+// Read by synced Convoy System modules for objective routing
+_logic setVariable ["instanceId", _instanceId];
 
 // ========================================
 // CHECK FOR INTEL MODULE SYNC
@@ -347,6 +357,8 @@ if (!isNil "_savedActiveMarkers" && {count _savedActiveMarkers > 0}) then {
 private _destroyedMarkers = if (isNil "_savedDestroyedMarkers") then { [] } else { _savedDestroyedMarkers };
 RECONDO_HUBSUBS_DESTROYED = RECONDO_HUBSUBS_DESTROYED + _destroyedMarkers;
 publicVariable "RECONDO_HUBSUBS_DESTROYED";
+
+["hubsubs", _objectiveName, _instanceId, _selectedMarkers] call Recondo_fnc_migrateIntelTargetIds;
 
 // ========================================
 // REGISTER WITH INTEL SYSTEM

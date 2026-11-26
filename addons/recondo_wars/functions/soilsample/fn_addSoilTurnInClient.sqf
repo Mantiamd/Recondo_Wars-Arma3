@@ -46,8 +46,7 @@ private _action = [
         if !([_player, _rewardItem] call BIS_fnc_hasItem) exitWith { false };
 
         // Must have pending samples to turn in
-        private _pending = _player getVariable ["RECONDO_SOIL_PendingSamples", []];
-        if (count _pending == 0) exitWith { false };
+        if (count (RECONDO_SOIL_PENDING getOrDefault [getPlayerUID _player, []]) == 0) exitWith { false };
 
         // Check that not all objectives are complete
         private _turnedIn = missionNamespace getVariable ["RECONDO_SOIL_TURNED_IN", createHashMap];

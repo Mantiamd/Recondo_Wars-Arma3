@@ -165,7 +165,14 @@ if (count _sentryClassnames == 0) exitWith {
 // GENERATE UNIQUE INSTANCE ID
 // ========================================
 
-private _instanceId = format ["campsrandom_%1_%2", _campName, count RECONDO_CAMPSRANDOM_INSTANCES];
+// Stable across sessions so a re-rolled camp at a previously revealed marker keeps its intel ID
+private _instanceId = format ["campsrandom_%1_%2", _markerPrefix, _campName];
+private _baseInstanceId = _instanceId;
+private _idSuffix = 2;
+while { (RECONDO_CAMPSRANDOM_INSTANCES findIf { (_x get "instanceId") == _instanceId }) != -1 } do {
+    _instanceId = format ["%1_%2", _baseInstanceId, _idSuffix];
+    _idSuffix = _idSuffix + 1;
+};
 
 // ========================================
 // STORE SETTINGS
@@ -267,7 +274,16 @@ if (_linkedToIntel) then {
         private _targetId = format ["%1_%2", _instanceId, _markerId];
         
         // Register with Intel system
-        ["camp", _targetId, _markerPos, _campName, _intelWeight] call Recondo_fnc_registerIntelTarget;
+        [
+            "camp",
+            _targetId,
+            _markerPos,
+            createHashMapFromArray [
+                ["name", _campName],
+                ["marker", _markerId]
+            ],
+            _intelWeight
+        ] call Recondo_fnc_registerIntelTarget;
         
         if (_debugLogging) then {
             diag_log format ["[RECONDO_CAMPS] Registered '%1' at %2 with Intel system (weight: %3)", _campName, _markerId, _intelWeight];

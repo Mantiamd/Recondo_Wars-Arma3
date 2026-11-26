@@ -33,12 +33,16 @@ private _objectiveName = _settings get "objectiveName";
 private _debugLogging = _settings getOrDefault ["debugLogging", false];
 private _persistenceKey = format ["OBJPHOTO_%1", _objectiveName];
 
-// Find a photographed marker that isn't completed yet
+// Find a photographed marker that isn't completed yet.
+// PHOTOGRAPHED is shared by all photo modules, so restrict to this instance's
+// markers or the completion is saved under another module's persistence key.
 if (isNil "RECONDO_PHOTO_PHOTOGRAPHED") exitWith {};
+
+private _instanceMarkers = (RECONDO_PHOTO_ACTIVE select { (_x select 0) == _instanceId }) apply { _x select 1 };
 
 private _markerToComplete = "";
 {
-    if !(_x in RECONDO_PHOTO_COMPLETED) exitWith {
+    if (_x in _instanceMarkers && {!(_x in RECONDO_PHOTO_COMPLETED)}) exitWith {
         _markerToComplete = _x;
     };
 } forEach RECONDO_PHOTO_PHOTOGRAPHED;
@@ -71,6 +75,11 @@ if (isNil "_savedCompleted") then { _savedCompleted = [] };
 _savedCompleted pushBack _markerToComplete;
 [_persistenceKey + "_COMPLETED", _savedCompleted] call Recondo_fnc_setSaveData;
 call Recondo_fnc_queueSave;
+
+// Stops the Intel module revealing this site for the rest of the session
+if (!isNil "RECONDO_INTEL_COMPLETED") then {
+    [format ["%1_%2", _instanceId, _markerToComplete]] call Recondo_fnc_completeIntelTarget;
+};
 
 // Build turn-in entry. Completion is surfaced via the Intel Board rather
 // than a mission-wide broadcast; _msg is still consumed by the intel log.

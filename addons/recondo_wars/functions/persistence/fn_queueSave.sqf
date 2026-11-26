@@ -23,6 +23,8 @@ if (!isNil "RECONDO_SAVE_QUEUED") exitWith {};
 RECONDO_SAVE_QUEUED = true;
 
 [{
-    saveMissionProfileNamespace;
+    // Cleared first so an error in the export can't block future saves
     RECONDO_SAVE_QUEUED = nil;
+    [] call Recondo_fnc_buildTOCExport;
+    saveMissionProfileNamespace;
 }, [], 5] call CBA_fnc_waitAndExecute;

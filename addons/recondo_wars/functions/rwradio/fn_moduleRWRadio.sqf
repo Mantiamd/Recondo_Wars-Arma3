@@ -159,4 +159,11 @@ if (_enablePersistence && {!isNil "RECONDO_PERSISTENCE_SETTINGS"}) then {
     }, 300, []] call CBA_fnc_addPerFrameHandler;
 };
 
+// Diagnostic: periodic sweep for duplicate ACRE radio IDs across connected
+// players. Duplicates are the mod's known cause of silent TX-death (see
+// fn_applyPersistedLoadout header) - this surfaces them in the RPT instead
+// of leaving us to guess. Gated on the module debug flag; the scan function
+// no-ops when ACRE isn't loaded or no humans are connected.
+[{ call Recondo_fnc_scanDuplicateRadioIds; }, 60, []] call CBA_fnc_addPerFrameHandler;
+
 diag_log format ["[RECONDO_RWR] Module initialized. Tracking %1 radio type(s).", count _radioClassnames];

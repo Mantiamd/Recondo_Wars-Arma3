@@ -31,8 +31,9 @@ private _debug = _settings get "enableDebug";
 // Get all markers
 private _allMarkers = allMapMarkers;
 
-// Filter markers - save all global markers EXCEPT Eden-placed ones
-// Eden markers have specific patterns: typically numeric IDs or specific prefixes
+// Filter markers - save all global markers EXCEPT Eden-placed ones.
+// Eden markers are identified by the startup snapshot taken in modulePersistence
+// (RECONDO_PERSISTENCE_EDEN_MARKERS); name patterns are only a fallback.
 private _markersToSave = [];
 
 // Track Eden marker count for exclusion
@@ -49,23 +50,28 @@ private _edenMarkerCount = getNumber (missionConfigFile >> "ScenarioData" >> "ma
         if (_markerName find "_USER_DEFINED" == 0) then {
             _shouldSave = true;
         } else {
-            // Check if this is likely an Eden-placed marker
-            // Eden markers are typically just numbers or have specific system prefixes
             private _isEdenMarker = false;
-            
-            // Pure numeric markers are Eden-placed
-            if (_markerName regexMatch "^\d+$") then {
-                _isEdenMarker = true;
-            };
             
             // Markers starting with "BIS_" are system markers
             if (_markerName find "BIS_" == 0) then {
                 _isEdenMarker = true;
             };
             
-            // Markers in format "marker_X" where X is a number are often Eden
-            if (_markerName regexMatch "^marker_\d+$") then {
-                _isEdenMarker = true;
+            if (!isNil "RECONDO_PERSISTENCE_EDEN_MARKERS") then {
+                if (_markerName in RECONDO_PERSISTENCE_EDEN_MARKERS) then {
+                    _isEdenMarker = true;
+                };
+            } else {
+                // Fallback when the startup snapshot is unavailable: name heuristics
+                // Pure numeric markers are Eden-placed
+                if (_markerName regexMatch "^\d+$") then {
+                    _isEdenMarker = true;
+                };
+                
+                // Markers in format "marker_X" where X is a number are often Eden
+                if (_markerName regexMatch "^marker_\d+$") then {
+                    _isEdenMarker = true;
+                };
             };
             
             // If not identified as Eden marker, save it

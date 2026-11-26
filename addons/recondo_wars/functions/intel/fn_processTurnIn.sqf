@@ -22,6 +22,10 @@
 
 if (!isServer) exitWith {};
 
+// exitWith inside the document block below only leaves that block, so abort the whole
+// function via breakOut instead - otherwise a failed turn-in would still reveal a target.
+scopeName "processTurnIn";
+
 params [
     ["_player", objNull, [objNull]],
     ["_source", "document", [""]]
@@ -42,6 +46,12 @@ if !(_source in ["document", "pow"]) then {
 // Find and remove one intel item from player (only for document source)
 // Supports both CfgWeapons items and CfgMagazines
 if (_source == "document") then {
+    // The removal below is async (remoteExecCall to the owning client), so a fast
+    // double-click could otherwise find the same item twice before it is gone.
+    if (_player getVariable ["RECONDO_intelTurnInBusy", false]) then { breakOut "processTurnIn" };
+    _player setVariable ["RECONDO_intelTurnInBusy", true];
+    [{ params ["_p"]; _p setVariable ["RECONDO_intelTurnInBusy", false]; }, [_player], 2] call CBA_fnc_waitAndExecute;
+
     private _items = items _player;
     private _mags = magazines _player;
     private _intelItems = if (isNil "RECONDO_INTEL_ITEMS") then { [] } else { RECONDO_INTEL_ITEMS };
@@ -53,7 +63,8 @@ if (_source == "document") then {
         {
             if (_x in _intelItems) exitWith {
                 _removedItem = _x;
-                _player removeItem _x;
+                // removeItem/removeMagazine need a local argument; the server doesn't own client players.
+                [_player, _x] remoteExecCall ["removeItem", _player];
             };
         } forEach _items;
         
@@ -63,7 +74,7 @@ if (_source == "document") then {
                 if (_x in _intelItems) exitWith {
                     _removedItem = _x;
                     _wasMagazine = true;
-                    _player removeMagazine _x;
+                    [_player, _x] remoteExecCall ["removeMagazine", _player];
                 };
             } forEach _mags;
         };
@@ -72,7 +83,7 @@ if (_source == "document") then {
         {
             if ((toLower _x) find "intel" != -1) exitWith {
                 _removedItem = _x;
-                _player removeItem _x;
+                [_player, _x] remoteExecCall ["removeItem", _player];
             };
         } forEach _items;
         
@@ -81,13 +92,13 @@ if (_source == "document") then {
                 if ((toLower _x) find "intel" != -1) exitWith {
                     _removedItem = _x;
                     _wasMagazine = true;
-                    _player removeMagazine _x;
+                    [_player, _x] remoteExecCall ["removeMagazine", _player];
                 };
             } forEach _mags;
         };
     };
     
-    if (_removedItem == "") exitWith {
+    if (_removedItem == "") then {
         private _noIntelText = if (isNil "RECONDO_INTEL_SETTINGS") then { 
             "You have no intel to turn in." 
         } else { 
@@ -99,6 +110,8 @@ if (_source == "document") then {
         if (_debugLogging) then {
             diag_log format ["[RECONDO_INTEL] processTurnIn - No intel item found on player %1", name _player];
         };
+
+        breakOut "processTurnIn";
     };
     
     if (_debugLogging) then {
@@ -163,6 +176,7 @@ if (!_success) then {
     private _enablePersistence = if (isNil "RECONDO_INTEL_SETTINGS") then { false } else { RECONDO_INTEL_SETTINGS getOrDefault ["enablePersistence", true] };
     if (_enablePersistence) then {
         ["INTEL_LOG", RECONDO_INTEL_LOG] call Recondo_fnc_setSaveData;
+        call Recondo_fnc_queueSave;
     };
     
     // Still award points for turning in intel even if no targets remain.

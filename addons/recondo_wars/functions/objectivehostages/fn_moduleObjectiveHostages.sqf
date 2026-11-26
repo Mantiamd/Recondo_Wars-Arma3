@@ -361,7 +361,14 @@ if (isNil "RECONDO_HOSTAGE_TRIGGERS") then {
     RECONDO_HOSTAGE_TRIGGERS = [];
 };
 
-private _instanceId = format ["hostage_%1_%2", _objectiveName, count RECONDO_HOSTAGE_INSTANCES];
+// Must not depend on load order: saved intel target IDs and rescued hostage IDs are built from it
+private _instanceId = format ["hostage_%1_%2", _markerPrefix, _objectiveName];
+private _baseInstanceId = _instanceId;
+private _idSuffix = 2;
+while { (RECONDO_HOSTAGE_INSTANCES findIf { (_x get "instanceId") == _instanceId }) != -1 } do {
+    _instanceId = format ["%1_%2", _baseInstanceId, _idSuffix];
+    _idSuffix = _idSuffix + 1;
+};
 
 // ========================================
 // STORE SETTINGS
@@ -436,6 +443,9 @@ private _settings = createHashMapFromArray [
 
 RECONDO_HOSTAGE_INSTANCES pushBack _settings;
 publicVariable "RECONDO_HOSTAGE_INSTANCES";
+
+// Read by synced Convoy System modules for objective routing
+_logic setVariable ["instanceId", _instanceId];
 
 // ========================================
 // CHECK FOR INTEL MODULE SYNC
@@ -518,8 +528,35 @@ if (!isNil "_savedHostageMarkers" && {_savedHostageMarkers isEqualType [] && {co
     [_persistenceKey + "_RESCUED", []] call Recondo_fnc_setSaveData;
 };
 
+// Kept in settings so the TOC export can report each site's composition
+_settings set ["compositionMap", _compositionMap];
+
 // Load rescued hostages
 private _rescuedHostages = if (_savedRescued isEqualType []) then { _savedRescued } else { [] };
+
+// Rewrite legacy rescued IDs ("hostage_<name>_<loadOrderIndex>_hostage_<i>") to the
+// current instance ID. The numeric-only remainder check leaves other modules' IDs alone.
+private _legacyPrefix = format ["hostage_%1_", _objectiveName];
+private _rescuedMigrated = 0;
+_rescuedHostages = _rescuedHostages apply {
+    private _id = _x;
+    if (_id find _legacyPrefix == 0) then {
+        private _rest = _id select [count _legacyPrefix];
+        if (_rest regexMatch "^[0-9]+_hostage_[0-9]+$") then {
+            private _hostageIndex = (_rest splitString "_") select 2;
+            _id = format ["%1_hostage_%2", _instanceId, _hostageIndex];
+            _rescuedMigrated = _rescuedMigrated + 1;
+        };
+    };
+    _id
+};
+_rescuedHostages = _rescuedHostages arrayIntersect _rescuedHostages;
+
+if (_rescuedMigrated > 0) then {
+    [_persistenceKey + "_RESCUED", _rescuedHostages] call Recondo_fnc_setSaveData;
+    call Recondo_fnc_queueSave;
+    diag_log format ["[RECONDO_HOSTAGE] Migrated %1 legacy rescued hostage IDs to '%2'", _rescuedMigrated, _instanceId];
+};
 
 // Add rescued hostages to global array
 {
@@ -551,6 +588,8 @@ if (_allRescued) then {
         diag_log format ["[RECONDO_HOSTAGE] All hostages for '%1' already rescued, skipping spawn setup", _objectiveName];
     };
 };
+
+["hostage", _objectiveName, _instanceId, _hostageMarkers] call Recondo_fnc_migrateIntelTargetIds;
 
 // ========================================
 // REGISTER WITH INTEL SYSTEM

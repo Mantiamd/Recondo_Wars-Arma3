@@ -36,6 +36,7 @@ publicVariable "RECONDO_INTEL_COMPLETED";
 private _enablePersistence = if (isNil "RECONDO_INTEL_SETTINGS") then { false } else { RECONDO_INTEL_SETTINGS getOrDefault ["enablePersistence", true] };
 if (_enablePersistence) then {
     ["INTEL_COMPLETED", RECONDO_INTEL_COMPLETED] call Recondo_fnc_setSaveData;
+    call Recondo_fnc_queueSave;
 };
 
 private _debugLogging = if (isNil "RECONDO_INTEL_SETTINGS") then { false } else { RECONDO_INTEL_SETTINGS getOrDefault ["debugLogging", false] };

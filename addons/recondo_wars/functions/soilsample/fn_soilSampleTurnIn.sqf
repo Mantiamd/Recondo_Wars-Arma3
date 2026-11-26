@@ -31,16 +31,42 @@ if !([_player, _rewardItem] call BIS_fnc_hasItem) exitWith {
 };
 
 // Get pending samples
-private _pending = _player getVariable ["RECONDO_SOIL_PendingSamples", []];
+private _uid = getPlayerUID _player;
+private _pending = RECONDO_SOIL_PENDING getOrDefault [_uid, []];
 if (count _pending == 0) exitWith {
     if (_debugLogging) then {
         diag_log format ["[RECONDO_SOIL] Turn-in failed: %1 has no pending samples", name _player];
     };
 };
 
-// Pick the first pending marker
+// Entries with no matching objective are dropped before anything is consumed,
+// so they can neither cost the player their sample nor block later turn-ins
+private _turnedIn = missionNamespace getVariable ["RECONDO_SOIL_TURNED_IN", createHashMap];
+private _invalid = _pending select { !(_x in _turnedIn) };
+if (count _invalid > 0) then {
+    _pending = _pending - _invalid;
+    if (_debugLogging) then {
+        diag_log format ["[RECONDO_SOIL] Dropped pending samples with no objective data: %1", _invalid];
+    };
+};
+
+if (count _pending == 0) exitWith {
+    RECONDO_SOIL_PENDING deleteAt _uid;
+    publicVariable "RECONDO_SOIL_PENDING";
+    if (_debugLogging) then {
+        diag_log format ["[RECONDO_SOIL] Turn-in failed: %1 has no valid pending samples", name _player];
+    };
+};
+
 private _markerName = _pending deleteAt 0;
-_player setVariable ["RECONDO_SOIL_PendingSamples", _pending, true];
+private _objData = _turnedIn get _markerName;
+
+if (count _pending == 0) then {
+    RECONDO_SOIL_PENDING deleteAt _uid;
+} else {
+    RECONDO_SOIL_PENDING set [_uid, _pending];
+};
+publicVariable "RECONDO_SOIL_PENDING";
 
 // Consume the reward item from the player
 private _isMag = isClass (configFile >> "CfgMagazines" >> _rewardItem);
@@ -51,14 +77,6 @@ if (_isMag) then {
 };
 
 // Credit the marker objective
-private _turnedIn = missionNamespace getVariable ["RECONDO_SOIL_TURNED_IN", createHashMap];
-private _objData = _turnedIn getOrDefault [_markerName, nil];
-
-if (isNil "_objData") exitWith {
-    if (_debugLogging) then {
-        diag_log format ["[RECONDO_SOIL] Turn-in failed: no objective data for marker '%1'", _markerName];
-    };
-};
 
 private _currentCount = _objData get "turnedIn";
 _currentCount = _currentCount + 1;
@@ -71,6 +89,20 @@ if (_currentCount >= _samplesRequired) then {
 _turnedIn set [_markerName, _objData];
 RECONDO_SOIL_TURNED_IN = _turnedIn;
 publicVariable "RECONDO_SOIL_TURNED_IN";
+
+if (!isNil "RECONDO_PERSISTENCE_SETTINGS") then {
+    private _saveData = [];
+    {
+        _saveData pushBack [_x, _y get "turnedIn", _y get "complete"];
+    } forEach _turnedIn;
+    [_settings get "persistenceKey", _saveData] call Recondo_fnc_setSaveData;
+
+    private _pendingData = [];
+    { _pendingData pushBack [_x, _y]; } forEach RECONDO_SOIL_PENDING;
+    [_settings get "pendingKey", _pendingData] call Recondo_fnc_setSaveData;
+
+    call Recondo_fnc_queueSave;
+};
 
 // Notify the player
 private _grid = _objData get "grid";

@@ -99,58 +99,27 @@ private _debugLogging = _settings get "debugLogging";
 // ========================================
 // SYNC-BASED OBJECTIVE ROUTING
 // ========================================
-// Detect synced objective modules and store their instance IDs
+// Store the synced module logics, not their instance IDs. Hostages shares this
+// module's priority, so its instanceId may not be set yet; getActiveObjectives
+// reads the IDs from the logics when a convoy picks a destination.
 
 private _syncedObjects = synchronizedObjects _logic;
 
-private _syncedHVTInstances = [];
-private _syncedHostageInstances = [];
-private _syncedDestroyInstances = [];
-private _syncedHubInstances = [];
+private _syncedHVTModules = _syncedObjects select { typeOf _x == "Recondo_Module_ObjectiveHVT" };
+private _syncedHostageModules = _syncedObjects select { typeOf _x == "Recondo_Module_ObjectiveHostages" };
+private _syncedDestroyModules = _syncedObjects select { typeOf _x == "Recondo_Module_ObjectiveDestroy" };
+private _syncedHubModules = _syncedObjects select { typeOf _x == "Recondo_Module_ObjectiveHubSubs" };
 
-{
-    private _syncedClass = typeOf _x;
-    
-    switch (_syncedClass) do {
-        case "Recondo_Module_ObjectiveHVT": {
-            // Get the instance ID from the synced module
-            private _instanceId = _x getVariable ["instanceId", ""];
-            if (_instanceId != "") then {
-                _syncedHVTInstances pushBack _instanceId;
-            };
-        };
-        case "Recondo_Module_ObjectiveHostages": {
-            private _instanceId = _x getVariable ["instanceId", ""];
-            if (_instanceId != "") then {
-                _syncedHostageInstances pushBack _instanceId;
-            };
-        };
-        case "Recondo_Module_ObjectiveDestroy": {
-            private _instanceId = _x getVariable ["instanceId", ""];
-            if (_instanceId != "") then {
-                _syncedDestroyInstances pushBack _instanceId;
-            };
-        };
-        case "Recondo_Module_ObjectiveHubSubs": {
-            private _instanceId = _x getVariable ["instanceId", ""];
-            if (_instanceId != "") then {
-                _syncedHubInstances pushBack _instanceId;
-            };
-        };
-    };
-} forEach _syncedObjects;
-
-// Store synced instances in settings
-_settings set ["syncedHVTInstances", _syncedHVTInstances];
-_settings set ["syncedHostageInstances", _syncedHostageInstances];
-_settings set ["syncedDestroyInstances", _syncedDestroyInstances];
-_settings set ["syncedHubInstances", _syncedHubInstances];
+_settings set ["syncedHVTModules", _syncedHVTModules];
+_settings set ["syncedHostageModules", _syncedHostageModules];
+_settings set ["syncedDestroyModules", _syncedDestroyModules];
+_settings set ["syncedHubModules", _syncedHubModules];
 
 // Determine if we have any synced objectives
-private _hasSyncedObjectives = (count _syncedHVTInstances > 0) || 
-                               (count _syncedHostageInstances > 0) || 
-                               (count _syncedDestroyInstances > 0) || 
-                               (count _syncedHubInstances > 0);
+private _hasSyncedObjectives = (count _syncedHVTModules > 0) || 
+                               (count _syncedHostageModules > 0) || 
+                               (count _syncedDestroyModules > 0) || 
+                               (count _syncedHubModules > 0);
 
 _settings set ["hasSyncedObjectives", _hasSyncedObjectives];
 
@@ -220,10 +189,10 @@ if (_debugLogging) then {
     diag_log format ["[RECONDO_CONVOY] End Marker: %1", _endMarker];
     diag_log format ["[RECONDO_CONVOY] Direction Marker Suffix: %1 (looks for '%2')", _settings get "dirMarkerSuffix", _startMarker + (_settings get "dirMarkerSuffix")];
     diag_log "[RECONDO_CONVOY] --- Synced Objectives ---";
-    diag_log format ["[RECONDO_CONVOY] HVT Instances: %1", _syncedHVTInstances];
-    diag_log format ["[RECONDO_CONVOY] Hostage Instances: %1", _syncedHostageInstances];
-    diag_log format ["[RECONDO_CONVOY] Destroy Instances: %1", _syncedDestroyInstances];
-    diag_log format ["[RECONDO_CONVOY] Hub Instances: %1", _syncedHubInstances];
+    diag_log format ["[RECONDO_CONVOY] HVT Modules: %1", count _syncedHVTModules];
+    diag_log format ["[RECONDO_CONVOY] Hostage Modules: %1", count _syncedHostageModules];
+    diag_log format ["[RECONDO_CONVOY] Destroy Modules: %1", count _syncedDestroyModules];
+    diag_log format ["[RECONDO_CONVOY] Hub Modules: %1", count _syncedHubModules];
     if (!_hasSyncedObjectives) then {
         diag_log "[RECONDO_CONVOY] No objectives synced - convoys will travel direct route (Start -> End)";
     };

@@ -84,6 +84,7 @@ if (_enablePersistence) then {
     
     // Also save intel log
     ["INTEL_LOG", RECONDO_INTEL_LOG] call Recondo_fnc_setSaveData;
+    call Recondo_fnc_queueSave;
 };
 
 if (_debugLogging) then {

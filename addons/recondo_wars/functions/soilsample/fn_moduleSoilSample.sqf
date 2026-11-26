@@ -25,6 +25,12 @@ if (!_activated) exitWith {
     diag_log "[RECONDO_SOIL] Module not activated.";
 };
 
+// Settings, progress and pending samples are single globals, so a second
+// module would overwrite the first one's state
+if (count RECONDO_SOIL_INSTANCES > 0) exitWith {
+    diag_log "[RECONDO_SOIL] WARNING: Only one Soil Sample module is supported per mission. Additional module ignored.";
+};
+
 // ========================================
 // READ MODULE ATTRIBUTES
 // ========================================
@@ -132,9 +138,56 @@ if (count _markerAreas > 0) then {
     ]];
 };
 
+// ========================================
+// LOAD PERSISTENCE DATA
+// ========================================
+
+// Saved as [marker, turnedIn, complete] entries; markers no longer in the
+// mission are ignored so editing the marker set can't resurrect stale progress
+private _persistenceKey = format ["SOIL_%1_%2_TURNEDIN", _markerPrefix, _objectiveName];
+
+if (!isNil "RECONDO_PERSISTENCE_SETTINGS") then {
+    private _saved = [_persistenceKey, []] call Recondo_fnc_getSaveData;
+    if (_saved isEqualType []) then {
+        {
+            _x params [["_markerName", "", [""]], ["_turnedIn", 0, [0]], ["_complete", false, [false]]];
+            private _objData = _objectives getOrDefault [_markerName, nil];
+            if (!isNil "_objData") then {
+                _objData set ["turnedIn", _turnedIn];
+                _objData set ["complete", _complete || {_turnedIn >= _samplesRequired}];
+            };
+        } forEach _saved;
+
+        if (_debugLogging && {count _saved > 0}) then {
+            diag_log format ["[RECONDO_SOIL] Loaded saved progress for %1 objectives", count _saved];
+        };
+    };
+};
+
+// Pending samples are keyed by player UID rather than stored on the unit so
+// they survive respawn, reconnect and mission restart. Saved as [uid, [markers]].
+private _pendingKey = format ["SOIL_%1_%2_PENDING", _markerPrefix, _objectiveName];
+private _pending = createHashMap;
+
+if (!isNil "RECONDO_PERSISTENCE_SETTINGS") then {
+    private _savedPending = [_pendingKey, []] call Recondo_fnc_getSaveData;
+    if (_savedPending isEqualType []) then {
+        {
+            _x params [["_uid", "", [""]], ["_markers", [], [[]]]];
+            private _valid = _markers select { _x in _objectives };
+            if (_uid != "" && {count _valid > 0}) then {
+                _pending set [_uid, _valid];
+            };
+        } forEach _savedPending;
+    };
+};
+
 // Initialize turned-in tracking
 RECONDO_SOIL_TURNED_IN = _objectives;
 publicVariable "RECONDO_SOIL_TURNED_IN";
+
+RECONDO_SOIL_PENDING = _pending;
+publicVariable "RECONDO_SOIL_PENDING";
 
 // ========================================
 // STORE AND BROADCAST SETTINGS
@@ -153,6 +206,8 @@ private _settings = createHashMapFromArray [
     ["objectiveDescription", _objectiveDescription],
     ["intelBoardCategoryName", _intelBoardCategoryName],
     ["samplesRequired", _samplesRequired],
+    ["persistenceKey", _persistenceKey],
+    ["pendingKey", _pendingKey],
     ["debugLogging", _debugLogging]
 ];
 

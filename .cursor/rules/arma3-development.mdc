@@ -1,0 +1,55 @@
+---
+description: Arma 3 development rules for Recondo Wars (Eden modules, locality/multiplayer, SQF accuracy, performance)
+globs: **/*.sqf,**/*.hpp,**/*.cpp,**/*.ext,**/*.sqm,**/*.inc
+alwaysApply: true
+---
+
+# Arma 3 Development Rules
+
+## Eden Editor and Modules
+
+- Affect ONLY synchronized objects unless explicitly stated.
+- All Eden modules must inherit from `Module_F`.
+- Modules execute via the configured `function` attribute in `CfgVehicles`.
+- Modules execute at mission runtime (mission start), NOT when placed in Eden.
+- Follow the project's existing module conventions, including the `params ["_logic", "_units", "_activated"]` signature where applicable. Do not introduce a new module pattern that conflicts with existing Recondo Wars modules.
+- Respect `_activated` (exit early when false) and the module's configured `isGlobal` value. Do NOT assume every module should execute globally.
+- Never invent module attributes. Use only attributes that are valid in Arma 3 config or already defined by this project.
+
+## Multiplayer and Locality
+
+- Assume multiplayer with a dedicated server.
+- Explicitly handle locality (server, client, local to object) in every system.
+- Server-owned AI and authoritative gameplay logic (spawning, objectives, state, persistence) executes on the server.
+- Object-specific AI logic must run where that object is local (for example, check `local _obj`).
+- Client-only presentation and interface logic (UI, hints, actions, local effects) executes on the appropriate client (for example, guard with `hasInterface`).
+- Do NOT run AI logic on all clients, and never execute the same authoritative AI logic independently on every client.
+- Use locality checks and remote execution only when required. Not every system needs `remoteExec`.
+- When `remoteExec` is required, choose the target deliberately (a specific owner, the server `2`, or all `0`) and set the JIP argument deliberately.
+
+## JIP and Persistence
+
+- Modules must be safe for JIP and save/load.
+- Server-authoritative initialization must not be replayed redundantly on every client.
+- Client-side effects and presentation that joining players must see need appropriate JIP handling.
+- Persistent state must be restored through the project's existing persistence architecture. Inspect the existing persistence implementation and the `edenrules` skill before proposing a new persistence approach.
+
+## SQF and Engine Accuracy
+
+- NEVER invent BIS functions, commands, attributes, or classes. Use ONLY real SQF commands and valid Arma 3 config entries.
+- If something is not possible in SQF, explain the limitation and propose a workaround.
+- Prefer simple, readable SQF over clever abstractions.
+
+## Performance
+
+- Avoid frequent instantiation and deletion of units.
+- Prefer object pooling for OPFOR spawning.
+- Avoid running expensive logic every frame when it is not necessary. Per-frame logic is acceptable when genuinely required.
+- Use scheduled or interval-based updates for recurring logic (for example AI scanning, vision checks, tracking, cleanup, and saves) when appropriate.
+
+## Related Skills
+
+These contain specialized guidance. Consult them rather than duplicating their contents here:
+
+- `.cursor/skills/edenrules/SKILL.md`: module priority (`functionPriority`) and persistence ordering.
+- `.cursor/skills/moduletemplate/SKILL.md`: module creation pattern, locality guards, naming, and config checklist.

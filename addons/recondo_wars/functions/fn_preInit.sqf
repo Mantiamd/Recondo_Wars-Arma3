@@ -331,6 +331,7 @@ RECONDO_INVENTORY_PERSISTENCE_DEBUG = false;
 RECONDO_SOIL_SETTINGS = nil;
 RECONDO_SOIL_INSTANCES = [];
 RECONDO_SOIL_TURNED_IN = createHashMap;
+RECONDO_SOIL_PENDING = createHashMap;  // player UID -> [markerName, ...] collected but not yet turned in
 
 // Roleplayer Source global variables
 RECONDO_RP_SOURCE_SETTINGS = nil;

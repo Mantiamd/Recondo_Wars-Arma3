@@ -3,18 +3,20 @@
     Main initialization for Near Ambush module
 
     Description:
-        OPFOR AI ambushes against BLUFOR players on foot. Invisible map
-        markers with a configurable prefix are the candidate ambush sites;
-        a configurable percentage of them is randomly active each mission
-        (no persistence - re-rolled every mission start).
+        AI ambushes against on-foot players from a configurable side
+        (defaults to OPFOR ambushing BLUFOR). Invisible map markers with a
+        configurable prefix are the candidate ambush sites; a configurable
+        percentage of them is randomly active each mission (no persistence
+        - re-rolled every mission start).
 
-        When a BLUFOR player on foot comes within the trigger radius of an
-        active site, an OPFOR group spawns at the required staging marker
-        (out of sight), goes prone, then teleports into a hold-fire line
-        formation - either across the players' path ahead of them, or
-        parallel to their path off to one side - and springs (crouch + open
-        fire) when the players walk into the kill zone or make early
-        contact (ambusher hit, or a BLUFOR shot lands nearby).
+        When an ambushee-side player on foot comes within the trigger
+        radius of an active site, an ambusher-side group spawns at the
+        required staging marker (out of sight), goes prone, then teleports
+        into a hold-fire line formation - either across the players' path
+        ahead of them, or parallel to their path off to one side - and
+        springs (crouch + open fire) when the players walk into the kill
+        zone or make early contact (ambusher hit, or a non-ambusher shot
+        lands nearby).
 
         Sprung sites are spent for the rest of the mission. If the players
         leave the area before the ambush springs, the group despawns and
@@ -49,6 +51,11 @@ RECONDO_NEARAMBUSH_INITIALIZED = true;
 // READ MODULE ATTRIBUTES
 // ========================================
 
+// Fallbacks match the Eden defaults (attributes equal to the config default
+// are not written into mission.sqm)
+private _ambusherSideNum = _logic getVariable ["ambusherside", 0];
+private _ambusheeSideNum = _logic getVariable ["ambusheeside", 1];
+
 private _unitClassnamesRaw = _logic getVariable ["unitclassnames", ""];
 private _autoRifleClassnamesRaw = _logic getVariable ["autorifleclassnames", ""];
 // Fallback matches the Eden default (defaults are not stored in mission.sqm)
@@ -72,8 +79,20 @@ if (RECONDO_MASTER_DEBUG) then { _debugLogging = true; };
 
 private _unitClassnames = [_unitClassnamesRaw] call Recondo_fnc_parseClassnames;
 if (_unitClassnames isEqualTo []) exitWith {
-    diag_log "[RECONDO_NEARAMBUSH] ERROR: No OPFOR unit classnames specified. Module disabled.";
+    diag_log "[RECONDO_NEARAMBUSH] ERROR: No ambusher unit classnames specified. Module disabled.";
 };
+
+// Convert side numbers to side types (same 0/1/2 mapping as Reinforcement Waves)
+private _fnc_numToSide = {
+    switch (_this) do {
+        case 0: { east };
+        case 1: { west };
+        case 2: { independent };
+        default { east };
+    };
+};
+private _ambusherSide = _ambusherSideNum call _fnc_numToSide;
+private _ambusheeSide = _ambusheeSideNum call _fnc_numToSide;
 
 // Optional: empty list disables the overhead suppressive fire feature
 private _autoRifleClassnames = [_autoRifleClassnamesRaw] call Recondo_fnc_parseClassnames;
@@ -103,6 +122,8 @@ _triggerRadius = _triggerRadius max 50;
 // FRONT mode blocks the path 50m ahead; PARALLEL mode lines the path
 // 35m to one side, centered 50m ahead so the players walk across it.
 RECONDO_NEARAMBUSH_SETTINGS = createHashMapFromArray [
+    ["ambusherSide", _ambusherSide],
+    ["ambusheeSide", _ambusheeSide],
     ["unitClassnames", _unitClassnames],
     ["autoRifleClassnames", _autoRifleClassnames],
     ["tripFlareClassname", _tripFlareClassname],
@@ -164,20 +185,21 @@ RECONDO_NEARAMBUSH_ACTIVE = [];
 // WATCH LOOP
 // ========================================
 
-// Server-side loop: when a BLUFOR player on foot comes within the trigger
-// radius of an armed site, the site spawns its ambush and is removed from
-// the armed list (fn_spawnNearAmbush re-arms it if the ambush despawns
+// Server-side loop: when an ambushee-side player on foot comes within the
+// trigger radius of an armed site, the site spawns its ambush and is removed
+// from the armed list (fn_spawnNearAmbush re-arms it if the ambush despawns
 // without springing).
 [] spawn {
     private _settings = RECONDO_NEARAMBUSH_SETTINGS;
     private _triggerRadius = _settings get "triggerRadius";
+    private _ambusheeSide = _settings get "ambusheeSide";
     private _debugLogging = _settings get "debugLogging";
 
     sleep 5;
 
     while {true} do {
         private _footPlayers = allPlayers select {
-            alive _x && {side _x == west} && {isNull objectParent _x}
+            alive _x && {side _x == _ambusheeSide} && {isNull objectParent _x}
         };
 
         if (_footPlayers isNotEqualTo [] && {RECONDO_NEARAMBUSH_ACTIVE isNotEqualTo []}) then {
