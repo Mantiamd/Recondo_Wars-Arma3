@@ -35,7 +35,7 @@ private _hasIntel = false;
 if (count _intelItems > 0) then {
     // Check items (CfgWeapons)
     {
-        if (_x in _intelItems) exitWith {
+        private _item = _x; if ((_intelItems findIf {_x == _item}) != -1) exitWith {
             _hasIntel = true;
         };
     } forEach _items;
@@ -43,7 +43,7 @@ if (count _intelItems > 0) then {
     // Check magazines (CfgMagazines) if not found in items
     if (!_hasIntel) then {
         {
-            if (_x in _intelItems) exitWith {
+            private _item = _x; if ((_intelItems findIf {_x == _item}) != -1) exitWith {
                 _hasIntel = true;
             };
         } forEach _mags;

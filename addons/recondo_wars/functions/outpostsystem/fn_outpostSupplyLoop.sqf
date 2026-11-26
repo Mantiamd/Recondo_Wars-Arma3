@@ -403,7 +403,7 @@ while {true} do {
                     alive _unit
                     && {!isPlayer _unit}
                     && {isNil {_unit getVariable "RECONDO_OUTPOST_GARRISONED"}}
-                    && {(typeOf _unit) in _garrisonClassnames}
+                    && {(_garrisonClassnames findIf {_x == typeOf _unit}) != -1}
                 ) then {
                     _unit setVariable ["RECONDO_OUTPOST_GARRISONED", _instanceId];
                     _garrisonUnits pushBack _unit;

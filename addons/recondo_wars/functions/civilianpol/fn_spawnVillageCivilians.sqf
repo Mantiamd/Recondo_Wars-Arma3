@@ -99,11 +99,12 @@ if (_debugLogging) then {
         _civilian setBehaviour "CARELESS";
         _civilian setSpeedMode "LIMITED";
         
-        // Store civilian data
-        _civilian setVariable ["RECONDO_CIVPOL_VillageMarker", _markerName];
+        // Store civilian data. VillageMarker and Job are broadcast: the client-side
+        // "Talk to Civilian" ACE condition and interaction read them.
+        _civilian setVariable ["RECONDO_CIVPOL_VillageMarker", _markerName, true];
         _civilian setVariable ["RECONDO_CIVPOL_HomePos", _homePos];
         _civilian setVariable ["RECONDO_CIVPOL_HomeBuilding", _building];
-        _civilian setVariable ["RECONDO_CIVPOL_Job", _job];
+        _civilian setVariable ["RECONDO_CIVPOL_Job", _job, true];
         _civilian setVariable ["RECONDO_CIVPOL_State", "IDLE"];
         _civilian setVariable ["RECONDO_CIVPOL_GaveDocuments", false];
         _civilian setVariable ["RECONDO_CIVPOL_Index", _forEachIndex];

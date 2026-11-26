@@ -53,7 +53,8 @@ if (_markerToComplete == "") exitWith {
 
 // Remove item from player
 if (_rewardItemClassname != "") then {
-    [_player, _rewardItemClassname] remoteExec ["removeItem", _player];
+    // Film roll (rw_inv_film_roll) is a CfgMagazines class
+    [_player, _rewardItemClassname] remoteExec [["removeItem", "removeMagazine"] select (isClass (configFile >> "CfgMagazines" >> _rewardItemClassname)), _player];
 };
 
 // Mark as completed

@@ -39,7 +39,7 @@ private _retrieveCondition = {
     
     // Check class restriction if enabled
     if (_baseCondition && _enableClassRestriction) then {
-        (typeOf _player) in _allowedClassnames
+        (_allowedClassnames findIf {_x == typeOf _player}) != -1
     } else {
         _baseCondition
     }
@@ -50,7 +50,7 @@ private _retrieveStatement = {
     _params params ["_retrievalDelay", "_enableClassRestriction", "_allowedClassnames", "_restrictedText"];
     
     // Double-check class restriction (in case condition was bypassed)
-    if (_enableClassRestriction && !((typeOf _player) in _allowedClassnames)) exitWith {
+    if (_enableClassRestriction && !((_allowedClassnames findIf {_x == typeOf _player}) != -1)) exitWith {
         hint _restrictedText;
     };
     
@@ -85,7 +85,7 @@ private _checkTimeCondition = {
     
     // Check class restriction if enabled
     if (_baseCondition && _enableClassRestriction) then {
-        (typeOf _player) in _allowedClassnames
+        (_allowedClassnames findIf {_x == typeOf _player}) != -1
     } else {
         _baseCondition
     }

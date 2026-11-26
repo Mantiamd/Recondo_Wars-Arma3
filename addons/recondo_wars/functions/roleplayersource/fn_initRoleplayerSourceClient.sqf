@@ -41,7 +41,7 @@ if (isNil "RECONDO_RP_SOURCE_CIVACTION_ADDED" || {!RECONDO_RP_SOURCE_CIVACTION_A
             private _isRP = player getVariable ["RECONDO_RP_SOURCE_ALLOWED", false];
             if (!_isRP) then {
                 private _rpClassnames = _settings getOrDefault ["rpClassnames", []];
-                _isRP = (typeOf player) in _rpClassnames;
+                _isRP = (_rpClassnames findIf {_x == typeOf player}) != -1;
             };
             if (!_isRP) exitWith { false };
             private _civClassnames = _settings getOrDefault ["civClassnames", []];
@@ -155,7 +155,7 @@ private _fnc_isRoleplayer = {
     private _settings = missionNamespace getVariable ["RECONDO_RP_SOURCE_SETTINGS", nil];
     if (isNil "_settings") exitWith { false };
     private _rpClassnames = _settings getOrDefault ["rpClassnames", []];
-    (typeOf player) in _rpClassnames
+    (_rpClassnames findIf {_x == typeOf player}) != -1
 };
 
 private _mainAction = [

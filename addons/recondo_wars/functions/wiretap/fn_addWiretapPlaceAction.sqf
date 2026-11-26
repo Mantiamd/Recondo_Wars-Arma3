@@ -37,7 +37,7 @@ private _condition = {
     
     // Check class restriction if enabled
     if (_baseCondition && _enableClassRestriction) then {
-        (typeOf _player) in _allowedClassnames
+        (_allowedClassnames findIf {_x == typeOf _player}) != -1
     } else {
         _baseCondition
     }
@@ -48,7 +48,7 @@ private _statement = {
     _params params ["_wiretapItem", "_enableClassRestriction", "_allowedClassnames", "_restrictedText"];
     
     // Double-check class restriction (in case condition was bypassed)
-    if (_enableClassRestriction && !((typeOf _player) in _allowedClassnames)) exitWith {
+    if (_enableClassRestriction && !((_allowedClassnames findIf {_x == typeOf _player}) != -1)) exitWith {
         hint _restrictedText;
     };
     

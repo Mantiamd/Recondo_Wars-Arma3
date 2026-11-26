@@ -75,11 +75,9 @@ _unit setVariable ["RECONDO_INTELITEMS_inventory", _inventory, true];
 
 // Remove item from unit's actual inventory
 // removeItem requires a local argument - the unit may be owned by a headless client
-if (local _unit) then {
-    _unit removeItem _classname;
-} else {
-    [_unit, _classname] remoteExec ["removeItem", _unit];
-};
+// Intel items (rw_inv_*) are CfgMagazines classes; removeMagazine for those.
+// remoteExecCall runs immediately when the unit is local.
+[_unit, _classname] remoteExecCall [["removeItem", "removeMagazine"] select (isClass (configFile >> "CfgMagazines" >> _classname)), _unit];
 
 // Add item to player's inventory - must execute where player is local
 [_classname] remoteExec ["Recondo_fnc_addItemToPlayerClient", _player];

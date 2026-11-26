@@ -59,4 +59,4 @@ if (!_enableRoleAccess) exitWith { false };
 private _allowedClassnames = RECONDO_TERMINAL_SETTINGS getOrDefault ["allowedClassnames", []];
 if (count _allowedClassnames == 0) exitWith { false };
 
-(typeOf player) in _allowedClassnames
+(_allowedClassnames findIf {_x == typeOf player}) != -1

@@ -222,12 +222,14 @@ _settings set ["targetAssignments", _targetAssignments];
 // HIDE ALL POO MARKERS ON MAP
 // ========================================
 
+// Global (JIP-synced) alpha: this runs on the server only, so a local alpha
+// change would leave every site visible on the players' maps
 {
-    _x setMarkerAlphaLocal 0;
+    _x setMarkerAlpha 0;
 } forEach _allPOOMarkers;
 
 {
-    _x setMarkerAlphaLocal 0;
+    _x setMarkerAlpha 0;
 } forEach _allTargetMarkers;
 
 // ========================================

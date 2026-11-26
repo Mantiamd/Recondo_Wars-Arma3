@@ -35,7 +35,7 @@ private _textPlacing = RECONDO_WIRETAP_SETTINGS get "textPlacing";
 private _textCancelled = RECONDO_WIRETAP_SETTINGS get "textCancelled";
 
 // Remove wiretap from inventory
-_player removeItem _wiretapItem;
+if (isClass (configFile >> "CfgMagazines" >> _wiretapItem)) then { _player removeMagazine _wiretapItem; } else { _player removeItem _wiretapItem; };
 
 // Store original position
 private _originalPos = getPosATL _player;

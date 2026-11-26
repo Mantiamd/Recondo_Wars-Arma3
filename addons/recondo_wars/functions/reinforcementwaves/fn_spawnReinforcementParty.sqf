@@ -77,6 +77,20 @@ if (_debugLogging) then {
     diag_log format ["[RECONDO_RW] Module %1: Spawning reinforcement party at %2 (safe: %3)", _moduleId, _spawnPos, _isSafe];
 };
 
+// Debug-only diagnostics for spawn-time desync reports: log server FPS for 8s
+// so a dip (server stall) can be told apart from steady FPS (network burst)
+private _perfStart = diag_tickTime;
+if (_debugLogging) then {
+    [_moduleId, "Wave 1"] spawn {
+        params ["_moduleId", "_label"];
+        private _end = diag_tickTime + 8;
+        while {diag_tickTime < _end} do {
+            diag_log format ["[RECONDO_RW] PERF Module %1 %2: server FPS %3 (min %4)", _moduleId, _label, round diag_fps, round diag_fpsMin];
+            uiSleep 0.5;
+        };
+    };
+};
+
 // Generate unique party ID
 private _partyId = format ["%1_%2_%3", _moduleId, groupId _targetGroup, time];
 
@@ -252,6 +266,6 @@ if (_moduleSettings getOrDefault ["spawnTrackerTeam", true]) then {
 };
 
 if (_debugLogging) then {
-    diag_log format ["[RECONDO_RW] Module %1: Wave 1 spawned - Main: %2 (%3 units), Side groups: %4, Dog: %5",
-        _moduleId, _mainGroup, _unitsCreated, _sideGroupsCreated, _hasDog];
+    diag_log format ["[RECONDO_RW] Module %1: Wave 1 spawned - Main: %2 (%3 units), Side groups: %4, Dog: %5, spawn took %6s",
+        _moduleId, _mainGroup, _unitsCreated, _sideGroupsCreated, _hasDog, (diag_tickTime - _perfStart) toFixed 2];
 };

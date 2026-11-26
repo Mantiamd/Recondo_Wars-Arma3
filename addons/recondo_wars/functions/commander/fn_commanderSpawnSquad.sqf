@@ -35,7 +35,7 @@ private _spawnRadius = _settings get "spawnRadius";
 private _debugLogging = _settings get "debugLogging";
 
 // Authoritative officer check (never trust the client).
-if !((typeOf _officer) in _officerClassnames) exitWith {
+if !((_officerClassnames findIf {_x == typeOf _officer}) != -1) exitWith {
     if (_debugLogging) then {
         diag_log format ["[RECONDO_CMD] Rejected spawn request: %1 (%2) is not an officer type.", name _officer, typeOf _officer];
     };

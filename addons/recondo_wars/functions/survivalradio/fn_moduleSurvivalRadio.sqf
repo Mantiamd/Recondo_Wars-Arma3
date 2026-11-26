@@ -117,7 +117,7 @@ if (isNil "RECONDO_SURV_fnc_playSound") then {
         if (player distance _unit > 300) exitWith {};
         private _sound = selectRandom _sounds;
         private _soundPath = '\recondo_wars\sounds\trackers\' + _sound + '.ogg';
-        playSound3D [_soundPath, _unit, false, getPosASL _unit, 5, 1, 300];
+        playSound3D [_soundPath, _unit, false, getPosASL _unit, 5, 1, 300, 0, true];
     ";
     publicVariable "RECONDO_SURV_fnc_playSound";
 };

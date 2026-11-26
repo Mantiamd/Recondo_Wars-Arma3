@@ -39,7 +39,7 @@
         so springing units are never stuck at walking pace.
 
         Server-only; ambush groups are server-local. The whistle is
-        broadcast to clients with remoteExec (playSound3D is local-effect)
+        broadcast to clients with remoteExec (playSound3D with local = true)
         and the trip flare is a server-side createMine + setDamage (global
         effects), so both work on a dedicated server.
 
@@ -90,12 +90,12 @@ if (_settings get "debugMarkers") then {
 
     if (_isDay) then {
         // Same whistle pool as Reinforcement Waves / Trackers. playSound3D is
-        // local-effect, so broadcast. remoteExec needs the command's array
+        // global unless its local flag is set: each client plays it locally. remoteExec needs the command's array
         // argument wrapped in an outer array, otherwise it reads 7 arguments
         // and rejects the call
         private _whistle = selectRandom ["enemy_whistle_2", "enemy_whistle_3", "enemy_whistle_4", "enemy_whistling_2", "enemy_whistling_3", "enemy_whistling_4"];
         private _soundPath = "\recondo_wars\sounds\trackers\" + _whistle + ".ogg";
-        [[_soundPath, _signalSource, false, getPosASL _signalSource, 5, 1, 300]] remoteExec ["playSound3D", 0];
+        [[_soundPath, _signalSource, false, getPosASL _signalSource, 5, 1, 300, 0, true]] remoteExec ["playSound3D", 0];
         _delay = 1;
     } else {
         // Trip flare popped right at the feet of the ambushed group's

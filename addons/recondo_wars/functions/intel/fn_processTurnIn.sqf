@@ -61,7 +61,7 @@ if (_source == "document") then {
     if (count _intelItems > 0) then {
         // Check items first (CfgWeapons)
         {
-            if (_x in _intelItems) exitWith {
+            private _item = _x; if ((_intelItems findIf {_x == _item}) != -1) exitWith {
                 _removedItem = _x;
                 // removeItem/removeMagazine need a local argument; the server doesn't own client players.
                 [_player, _x] remoteExecCall ["removeItem", _player];
@@ -71,7 +71,7 @@ if (_source == "document") then {
         // Check magazines if not found in items (CfgMagazines)
         if (_removedItem == "") then {
             {
-                if (_x in _intelItems) exitWith {
+                private _item = _x; if ((_intelItems findIf {_x == _item}) != -1) exitWith {
                     _removedItem = _x;
                     _wasMagazine = true;
                     [_player, _x] remoteExecCall ["removeMagazine", _player];

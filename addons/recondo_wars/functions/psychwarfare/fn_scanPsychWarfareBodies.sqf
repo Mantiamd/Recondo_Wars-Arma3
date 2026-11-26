@@ -65,11 +65,13 @@ while {true} do {
 
         private _hit = "";
         {
-            if (_x in _allItems) exitWith { _hit = _x; };
+            private _psyItem = _x; if ((_allItems findIf {_x == _psyItem}) != -1) exitWith { _hit = _psyItem; };
         } forEach _psyItems;
 
         if (_hit != "") then {
-            _body removeItem _hit;
+            // Psy-op cards are CfgMagazines, and the body may be owned by the dead
+            // player's client or a headless client: remove where it is local
+            [_body, _hit] remoteExecCall [["removeItem", "removeMagazine"] select (isClass (configFile >> "CfgMagazines" >> _hit)), _body];
             _body setVariable ["RECONDO_PSYWAR_PROCESSED", true];
             _found = _found + 1;
             diag_log format ["[RECONDO_PSYWAR] Found psy item '%1' in body %2.", _hit, typeOf _body];

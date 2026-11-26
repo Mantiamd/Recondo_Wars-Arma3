@@ -97,7 +97,7 @@ while {true} do {
         
         {
             private _poisonClass = _x;
-            if (_poisonClass in _allItems) exitWith {
+            if ((_allItems findIf {_x == _poisonClass}) != -1) exitWith {
                 _foundPoison = true;
                 _foundClassname = _poisonClass;
             };
@@ -105,7 +105,9 @@ while {true} do {
         
         if (_foundPoison) then {
             // Remove the poison item from the body
-            _body removeItem _foundClassname;
+            // Item may be a CfgMagazines class, and the body may be owned by the dead
+            // player's client or a headless client: remove where it is local
+            [_body, _foundClassname] remoteExecCall [["removeItem", "removeMagazine"] select (isClass (configFile >> "CfgMagazines" >> _foundClassname)), _body];
             
             // Mark body as processed (only when poison found and consumed)
             _body setVariable ["RECONDO_ELDESTSON_PROCESSED", true];

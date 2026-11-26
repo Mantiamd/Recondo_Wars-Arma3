@@ -154,7 +154,9 @@ _marker setMarkerText _formattedText;
 // ADD PACK ACTION TO TENT
 // ========================================
 
-private _packActionId = _tent addAction [
+// addAction has local effect: run it on every client (JIP-safe, queue
+// entry removed with the tent) or nobody but the server sees it
+[_tent, [
     format ["<t color='#FFFF00'>%1</t>", _packActionText],
     {
         params ["_target", "_caller", "_actionId", "_args"];
@@ -201,7 +203,7 @@ private _packActionId = _tent addAction [
     "",
     "true",
     5
-];
+]] remoteExec ["addAction", 0, _tent];
 
 // ========================================
 // STORE RALLY DATA

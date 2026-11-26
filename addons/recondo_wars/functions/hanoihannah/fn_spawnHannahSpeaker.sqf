@@ -99,8 +99,14 @@ private _action = [
 
     while {!isNull _speaker && {alive _speaker}} do {
         if (_useCustomSound && _customSoundPath != "") then {
-            private _fullPath = getMissionPath _customSoundPath;
-            [_fullPath, _speaker, false, getPosASL _speaker, _volume, 1, _distance] remoteExec ["playSound3D", 0];
+            // getMissionPath differs per machine, and playSound3D is global unless its
+            // local flag is set: resolve and play on each client. (The old direct
+            // remoteExec of the 7-element array was also rejected without an outer array.)
+            [[_customSoundPath, _speaker, _volume, _distance], {
+                params ["_path", "_src", "_vol", "_dist"];
+                if (!hasInterface || {isNull _src}) exitWith {};
+                playSound3D [getMissionPath _path, _src, false, getPosASL _src, _vol, 1, _dist, 0, true];
+            }] remoteExec ["call", 0];
         } else {
             [_speaker, ["hannah_broadcast", _distance, 1, _volume]] remoteExec ["say3D"];
         };

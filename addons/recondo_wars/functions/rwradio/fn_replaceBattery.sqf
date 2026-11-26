@@ -58,7 +58,8 @@ if (_radioToReplace == "") exitWith {
 };
 
 // Remove battery item from inventory
-_player removeItem _batteryItemUsed;
+// Battery items (rw_inv_prc77_battery) are CfgMagazines classes
+if (isClass (configFile >> "CfgMagazines" >> _batteryItemUsed)) then { _player removeMagazine _batteryItemUsed; } else { _player removeItem _batteryItemUsed; };
 
 // Request server to set battery level
 [_radioToReplace, _batteryCapacity] remoteExec ["Recondo_fnc_setBatteryLevel", 2];

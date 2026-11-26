@@ -60,6 +60,20 @@ private _initialTargetPos = if (count _targetUnits > 0) then {
 private _spawnResult = [_detectorPos, _detectorDir, _spawnDistance, _safetyDistance, _targetSide, _heightLimit] call Recondo_fnc_findSafeSpawnPos;
 private _spawnPos = _spawnResult select 0;
 
+// Debug-only diagnostics for spawn-time desync reports: log server FPS for 8s
+// so a dip (server stall) can be told apart from steady FPS (network burst)
+private _perfStart = diag_tickTime;
+if (_debugLogging) then {
+    [_moduleId, format ["Wave %1", _waveNumber]] spawn {
+        params ["_moduleId", "_label"];
+        private _end = diag_tickTime + 8;
+        while {diag_tickTime < _end} do {
+            diag_log format ["[RECONDO_RW] PERF Module %1 %2: server FPS %3 (min %4)", _moduleId, _label, round diag_fps, round diag_fpsMin];
+            uiSleep 0.5;
+        };
+    };
+};
+
 // Create group
 private _pursuitGroup = createGroup [_reinforcementSide, true];
 if (isNull _pursuitGroup) exitWith {
@@ -144,8 +158,8 @@ if (_nextWave <= _maxWave) then {
 [_pursuitGroup, _moduleSettings] spawn Recondo_fnc_rwTrackerBehavior;
 
 if (_debugLogging) then {
-    diag_log format ["[RECONDO_RW] Module %1: Wave %2 pursuit group spawned with %3 units at %4",
-        _moduleId, _waveNumber, _unitsCreated, _spawnPos];
+    diag_log format ["[RECONDO_RW] Module %1: Wave %2 pursuit group spawned with %3 units at %4 (took %5s)",
+        _moduleId, _waveNumber, _unitsCreated, _spawnPos, (diag_tickTime - _perfStart) toFixed 2];
 };
 
 _pursuitGroup

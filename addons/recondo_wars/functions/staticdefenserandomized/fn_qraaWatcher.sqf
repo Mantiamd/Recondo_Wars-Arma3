@@ -107,16 +107,24 @@ if (_debug) then {
         _markerPrefix, _tripDetector, _tripTarget, _tripDetector knowsAbout _tripTarget];
 };
 
-// Snapshot target-side units once for the safety pass - they can be checked
-// against every pending marker without re-scanning allUnits per site
-private _safetyTargets = allUnits select {
-    alive _x && {side _x == _targetSide}
-};
+// Spawn sites one at a time, nearest to the detection first. Spawning every
+// site in one burst (static + gunner + terrain clearing via hideObjectGlobal +
+// optional 30-object elephant grass each, for 20+ sites) floods every client
+// with network updates and caused 1-3s of desync the moment QRAA tripped.
+private _tripPos = if (!isNull _tripTarget) then { getPosATL _tripTarget } else { getPosATL _tripDetector };
+_pendingMarkers = [_pendingMarkers, [], { (getMarkerPos _x) distance2D _tripPos }, "ASCEND"] call BIS_fnc_sortBy;
 
 private _skipped = 0;
 {
     private _markerName = _x;
     private _markerPos = getMarkerPos _markerName;
+
+    if (_forEachIndex > 0) then { sleep 1; };
+
+    // Re-snapshot per site: players keep moving while the spawn is staggered
+    private _safetyTargets = allUnits select {
+        alive _x && {side _x == _targetSide}
+    };
 
     // Safety: never pop a site in front of an enemy standing on top of it.
     // Skipped sites are lost (not queued for retry) - the layout is a one-shot
