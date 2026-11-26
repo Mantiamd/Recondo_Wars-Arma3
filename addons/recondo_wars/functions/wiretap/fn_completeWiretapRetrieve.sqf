@@ -75,8 +75,9 @@ _pole setVariable ["RECONDO_WIRETAP_groundItem", nil, true];
 
 // Give reward item to player
 if (_rewardItem != "") then {
-    _player addItem _rewardItem;
-    
+    // addItem needs a local argument; this runs on the server, which doesn't own client players
+    [_rewardItem] remoteExec ["Recondo_fnc_addItemToPlayerClient", _player];
+
     // Also register with Intel system if available
     if (!(_rewardItem in RECONDO_INTEL_ITEMS)) then {
         RECONDO_INTEL_ITEMS pushBack _rewardItem;

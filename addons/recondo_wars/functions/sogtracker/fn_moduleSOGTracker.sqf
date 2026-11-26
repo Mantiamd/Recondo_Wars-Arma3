@@ -81,7 +81,7 @@ while {true} do {
 };
 
 if (count _markers == 0) exitWith {
-    diag_log format ["[RECONDO_SOGTRACKER] ERROR: No markers found with prefix '%1' (expected '%11', '%12', etc.). Module disabled.", _markerPrefix];
+    diag_log format ["[RECONDO_SOGTRACKER] ERROR: No markers found with prefix '%1' (expected '%2', '%3', etc.). Module disabled.", _markerPrefix, _markerPrefix + "1", _markerPrefix + "2"];
 };
 
 if (_debugLogging) then {

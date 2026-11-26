@@ -170,22 +170,22 @@ addMissionEventHandler ["PlayerConnected", {
         if (isNull _unit) exitWith {};
 
         if !(_unit getVariable ["RECONDO_IsPlayerTracked", false]) then {
-            private _tagged = false;
             {
                 private _resolvedUnit = missionNamespace getVariable [_x, objNull];
                 if (!isNull _resolvedUnit && {_resolvedUnit isEqualTo _unit}) exitWith {
                     _unit setVariable ["RECONDO_IsPlayerTracked", true, true];
-                    _tagged = true;
                     if (RECONDO_PLAYER_PERSISTENCE_DEBUG) then {
                         diag_log format ["[RECONDO_PLAYERPERSIST] Late-tagged unit '%1' on connect: %2", _x, _name];
                     };
                 };
             } forEach RECONDO_PLAYER_PERSISTENCE_UNIT_NAMES;
+        };
 
-            if (!_tagged) exitWith {
-                if (RECONDO_PLAYER_PERSISTENCE_DEBUG) then {
-                    diag_log format ["[RECONDO_PLAYERPERSIST] Player %1 not tracked. Skipping.", _name];
-                };
+        // Checked at this level: an exitWith inside the block above would only
+        // leave that block, and untracked players would still get restored
+        if !(_unit getVariable ["RECONDO_IsPlayerTracked", false]) exitWith {
+            if (RECONDO_PLAYER_PERSISTENCE_DEBUG) then {
+                diag_log format ["[RECONDO_PLAYERPERSIST] Player %1 not tracked. Skipping.", _name];
             };
         };
 

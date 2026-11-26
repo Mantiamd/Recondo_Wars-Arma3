@@ -73,17 +73,14 @@ if (_debug) then {
         };
     };
     
-    // Check battery level
-    if (_settings get "enableBattery") then {
-        private _batteryLevel = [_radioId] call Recondo_fnc_getBatteryLevel;
-        
-        if (_batteryLevel <= 0) exitWith {
-            // Battery depleted - turn off radio
-            [_radioId, "setOnOffState", 0] call acre_sys_data_fnc_dataEvent;
-            hint "Radio battery depleted!";
-            if (_debug) then {
-                diag_log format ["[RECONDO_RWR] Blocked transmission - battery depleted for %1", _radioId];
-            };
+    // Check battery level. Must exit at handler level: an exitWith nested in an
+    // if-block would only leave that block and still report the transmission.
+    if ((_settings get "enableBattery") && {([_radioId] call Recondo_fnc_getBatteryLevel) <= 0}) exitWith {
+        // Battery depleted - turn off radio
+        [_radioId, "setOnOffState", 0] call acre_sys_data_fnc_dataEvent;
+        hint "Radio battery depleted!";
+        if (_debug) then {
+            diag_log format ["[RECONDO_RWR] Blocked transmission - battery depleted for %1", _radioId];
         };
     };
     

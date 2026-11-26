@@ -105,11 +105,16 @@ private _loadedCount = 0;
     _marker setMarkerText format ["Sensor ID_%1", _id];
     
     // Hide marker for players not on notification side (JIP compatible)
+    // JIP replays can run before the player object exists (side objNull would
+    // hide the marker for the notification side too), so wait for it.
     [[_markerName, _notificationSide], {
-        params ["_markerName", "_notificationSide"];
-        if (side player != _notificationSide) then {
-            _markerName setMarkerAlphaLocal 0;
-        };
+        if (!hasInterface) exitWith {};
+        [{ !isNull player }, {
+            params ["_markerName", "_notificationSide"];
+            if (side player != _notificationSide) then {
+                _markerName setMarkerAlphaLocal 0;
+            };
+        }, _this] call CBA_fnc_waitUntilAndExecute;
     }] remoteExec ["call", 0, true];
     
     _loadedCount = _loadedCount + 1;

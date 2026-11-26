@@ -40,7 +40,14 @@ private _inventoryItem = if (_sensorType == "foot") then {
     _settings get "vehicleInventoryItem"
 };
 
-_player removeItem _inventoryItem;
+// Runs on the server (remoteExec target 2): removeItem/removeMagazine need a
+// local argument, so execute on the player's machine or nothing is removed on
+// a dedicated server. Sensor items can be either class type (see placeSensor).
+if (isClass (configFile >> "CfgMagazines" >> _inventoryItem)) then {
+    [_player, _inventoryItem] remoteExecCall ["removeMagazine", _player];
+} else {
+    [_player, _inventoryItem] remoteExecCall ["removeItem", _player];
+};
 
 _player setVariable ["RECONDO_SENSOR_CARRIED_DATA", nil, true];
 _player setVariable ["RECONDO_SENSOR_CARRIED_ID", nil, true];
